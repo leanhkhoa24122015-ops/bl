@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockly Studio</title>
+
+<style>
+:root {
+    --bg: #0f1726;
+    --panel: #182538;
+    --card: #203149;
+    --line: #324663;
+    --text: #f8fafc;
+    --muted: #9fb1c8;
+    --accent: #27c99a;
+    --accent-hover: #37daa9;
+    --danger: #852e3e;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+}
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #121c2d; }
+::-webkit-scrollbar-thumb { background: #3b5170; border-radius: 999px; }
+
+header {
+    height: 62px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(120deg, #24354d, #0f1726);
+    border-bottom: 1px solid var(--line);
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: #42c9a5; display: grid; place-items: center; font-size: 20px;
+    transition: transform 0.25s var(--ease);
+}
+.logo:hover { transform: rotate(-6deg) scale(1.05); }
+.brand h2 { margin: 0; font-size: 15px; }
+.brand small { color: var(--muted); font-size: 9px; letter-spacing: 1.4px; }
+
+.actions { display: flex; gap: 7px; align-items: center; overflow-x: auto; scroll-behavior: smooth; }
+
+button, select, input {
+    border: 0; border-radius: 8px; font-family: inherit;
+    transition: background-color 0.18s ease, transform 0.16s var(--ease), box-shadow 0.2s ease;
+}
+
+button, select {
+    padding: 8px 11px; background: #324560; color: var(--text);
+    font-weight: 600; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+button:hover, select:hover { background: #435b7d; transform: translateY(-1px); }
+button:active { transform: scale(0.97); }
+button.run { background: var(--accent); color: #052923; font-weight: 700; }
+button.run:hover { background: var(--accent-hover); }
+button.danger { background: var(--danger); }
+
+.badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: 8px; background: #1e2e45;
+    border: 1px solid #435b7d; font-size: 12px; white-space: nowrap;
+}
+
+.link-user {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: transparent; padding: 1px 4px; color: #7ef2ce;
+    font-size: inherit; font-weight: 700;
+}
+.link-user:hover { background: rgba(126, 242, 206, 0.12); text-decoration: underline; transform: none; }
+
+#workspaceView { height: calc(100% - 62px); display: flex; flex-direction: column; }
+
+.format-bar {
+    height: 44px; padding: 5px 12px; display: flex; gap: 6px; align-items: center;
+    background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scroll-behavior: smooth;
+}
+.format-tab {
+    flex: none; padding: 7px 14px; border: 1px solid #526785;
+    border-radius: 7px; background: var(--card); font-size: 12px;
+}
+.format-tab.active { background: #42c9a5; color: #0b2623; border-color: #42c9a5; }
+
+.workspace-label {
+    height: 25px; padding: 4px 14px; display: flex; justify-content: space-between; align-items: center;
+    background: var(--panel); color: #c4d2e4; font-size: 11px;
+}
+
+#blocklyDiv { width: 100%; flex: 1; min-height: 150px; background: #ffffff; }
+
+.bottom {
+    height: 145px; display: grid; grid-template-columns: 1fr 1fr;
+    background: var(--bg); border-top: 2px solid var(--line);
+}
+.panel { padding: 10px 14px; overflow: auto; scroll-behavior: smooth; }
+.panel:first-child { border-right: 1px solid var(--line); }
+.panel-title { font-size: 11px; font-weight: 700; color: #b4c5db; margin-bottom: 7px; }
+#output, #code { font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#output { color: #b7f5d3; }
+#code { color: #9bc9ff; }
+
+body.blocks-only .bottom { display: none; }
+
+#projectsView {
+    display: none; height: calc(100% - 62px); overflow: auto;
+    padding: 20px 14px; scroll-behavior: smooth;
+}
+body.projects-mode #workspaceView { display: none; }
+body.projects-mode #projectsView { display: block; animation: fadeIn 0.22s var(--ease); }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.wrap { max-width: 880px; margin: 0 auto; display: grid; gap: 14px; }
+.row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row-top h3 { margin: 0; font-size: 17px; }
+.list { display: grid; gap: 10px; }
+
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 13px 15px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    transition: transform 0.2s var(--ease), border-color 0.2s ease;
+}
+.card:hover { transform: translateY(-2px); border-color: #4f6a91; }
+
+.profile-flex { display: flex; align-items: flex-start; gap: 11px; }
+.meta h4 { margin: 0 0 4px; font-size: 15px; }
+.meta p { margin: 5px 0; font-size: 13px; color: #dce7f5; white-space: pre-wrap; }
+.meta small { color: var(--muted); font-size: 12px; }
+.btns { display: flex; gap: 7px; flex-wrap: wrap; }
+
+.empty {
+    background: var(--panel); border: 1px dashed #476085; border-radius: 10px;
+    padding: 18px; text-align: center; color: #c4d2e4; font-size: 13px;
+}
+
+.detail-box {
+    background: var(--panel); border: 1px solid #445e82; border-radius: 10px;
+    padding: 15px; animation: fadeIn 0.2s var(--ease);
+}
+.comments { display: grid; gap: 8px; margin: 10px 0; }
+.comment { background: var(--bg); border: 1px solid #2b3d57; border-radius: 8px; padding: 9px 11px; }
+.comment p { margin: 4px 0 0; font-size: 13px; }
+.comment-form { display: flex; gap: 8px; margin-top: 8px; }
+.comment-form input {
+    flex: 1; padding: 8px 10px; border: 1px solid #486082;
+    background: var(--bg); color: var(--text); font-size: 13px;
+}
+
+.modal-bg {
+    position: fixed; inset: 0; background: rgba(7, 12, 21, 0.72);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+}
+.modal-bg.open { display: flex; }
+.modal {
+    width: 100%; max-width: 330px; background: var(--panel);
+    border: 1px solid #486082; border-radius: 12px; padding: 16px;
+}
+.modal h3 { margin: 0 0 12px; font-size: 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.field label { font-size: 12px; color: #c4d2e4; }
+.field input { padding: 8px 10px; border: 1px solid #486082; background: var(--bg); color: var(--text); font-size: 13px; }
+.modal-msg { min-height: 18px; font-size: 12px; color: #7ef2ce; margin-top: 6px; }
+.modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo">🧩</div>
+        <div>
+            <h2 id="appTitle">Blockly Studio</h2>
+            <small>VISUAL PROGRAMMING · THRASOS</small>
+        </div>
+    </div>
+
+    <div class="actions">
+        <select id="language">
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="zh-hans">🇨🇳 简体中文</option>
+        </select>
+
+        <span class="badge" id="userBadge">👤 Khách</span>
+        <button id="loginBtn" onclick="openAuth('login')">Đăng nhập</button>
+        <button id="registerBtn" onclick="openAuth('register')">Đăng ký</button>
+        <button id="logoutBtn" onclick="logout()" style="display:none">Đăng xuất</button>
+
+        <button id="tabBtn" onclick="toggleTab()">Projects & Chia sẻ</button>
+        <button id="saveBtn" onclick="saveProject()">Lưu</button>
+        <button id="xmlBtn" onclick="downloadXml()">Tải XML</button>
+        <button id="clearBtn" onclick="clearWs()">Xóa</button>
+        <button id="runBtn" class="run" onclick="runCode()">▶ CHẠY CODE</button>
+    </div>
+</header>
+
+<div id="workspaceView">
+    <div class="format-bar">
+        <button class="format-tab active" data-format="blocks">🧩 Blocks</button>
+        <button class="format-tab" data-format="javascript">JavaScript</button>
+        <button class="format-tab" data-format="python">Python</button>
+        <button class="format-tab" data-format="php">PHP</button>
+        <button class="format-tab" data-format="lua">Lua</button>
+        <button class="format-tab" data-format="dart">Dart</button>
+        <button class="format-tab" data-format="xml">XML</button>
+        <button class="format-tab" data-format="json">JSON</button>
+    </div>
+
+    <div class="workspace-label">
+        <span id="wsLabel">WORKSPACE</span>
+        <span id="status">● ĐANG TẢI</span>
+    </div>
+
+    <div id="blocklyDiv"></div>
+
+    <div class="bottom">
+        <section class="panel">
+            <div class="panel-title">▶ OUTPUT</div>
+            <div id="output">Đang khởi tạo...</div>
+        </section>
+        <section class="panel">
+            <div class="panel-title" id="codeTitle">〈/〉 CODE OUTPUT</div>
+            <div id="code">// Mã nguồn xuất hiện ở đây</div>
+        </section>
+    </div>
+</div>
+
+<section id="projectsView">
+    <div class="wrap">
+        <div id="viewedProfileBox" class="detail-box" style="display:none"></div>
+        <div id="profileBox" class="card"></div>
+        <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="onAvatarPick(event)">
+
+        <div class="row-top">
+            <h3>Project của bạn</h3>
+            <div class="btns">
+                <button onclick="newProject()">+ Project mới</button>
+                <button class="run" onclick="switchView('workspace')">← Workspace</button>
+            </div>
+        </div>
+        <div id="myProjects" class="list"></div>
+
+        <div class="row-top">
+            <h3>Dự án đã chia sẻ</h3>
+        </div>
+        <div id="sharedProjects" class="list"></div>
+        <div id="sharedDetail"></div>
+    </div>
+</section>
+
+<div class="modal-bg" id="authModal" onclick="if(event.target.id==='authModal')closeAuth()">
+    <div class="modal">
+        <h3 id="authTitle">Đăng nhập</h3>
+        <form onsubmit="submitAuth(event)">
+            <div class="field">
+                <label for="authUser">Tên tài khoản</label>
+                <input id="authUser" type="text" required autocomplete="username">
+            </div>
+            <div class="field">
+                <label for="authPass">Mật khẩu</label>
+                <input id="authPass" type="password" required autocomplete="current-password">
+            </div>
+            <div class="modal-msg" id="authMsg"></div>
+            <div class="modal-btns">
+                <button type="button" onclick="closeAuth()">Hủy</button>
+                <button type="submit" class="run">Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const BLOCKLY_BASE = "https://unpkg.com/blockly@11.2.2/";
+const K_USER = "bs_user";
+const K_USERS = "bs_users";
+const K_PROJECTS = "bs_projects";
+const K_PROFILES = "bs_profiles";
+const K_SHARED = "bs_shared";
+const K_FOLLOWS = "bs_follows";
+
+let workspace = null;
+let generators = {};
+let selectedFormat = "blocks";
+let authMode = "login";
+let activeProjectId = null;
+let selectedShareId = null;
+let viewedProfileUser = null;
+
+const getUser = () => localStorage.getItem(K_USER) || "";
+const loadJson = (k, fb) => {
+    try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fb)); }
+    catch { return fb; }
+};
+const saveJson = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+const esc = s => String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+function avatarHtml(src, size = 38) {
+    if (src && (src.startsWith("data:image/") || src.startsWith("http"))) {
+        return `<img src="${esc(src)}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:1px solid #4e6990;flex:none;">`;
+    }
+    return `<span style="width:${size}px;height:${size}px;border-radius:50\%;background:#22344f;display:inline-grid;place-items:center;font-size:${Math.round(size * 0.5)}px;flex:none;">👤</span>`;
+}
+
+function getProfile(username) {
+    const key = username || getUser() || "guest";
+    const p = loadJson(K_PROFILES, {})[key] || {};
+    return {
+        displayName: p.displayName || (key === "guest" ? "Khách" : key),
+        bio: p.bio || "",
+        avatar: p.avatar || ""
+    };
+}
+
+function editProfile() {
+    const key = getUser() || "guest";
+    const cur = getProfile(key);
+    const name = prompt("Tên hiển thị:", cur.displayName);
+    if (name === null) return;
+    const bio = prompt("Giới thiệu ngắn:", cur.bio);
+    if (bio === null) return;
+
+    const map = loadJson(K_PROFILES, {});
+    map[key] = { ...cur, displayName: name.trim() || (key === "guest" ? "Khách" : key), bio: bio.trim() };
+    saveJson(K_PROFILES, map);
+    renderAllSocial();
+}
+
+function pickAvatar() {
+    const inp = document.getElementById("avatarInput");
+    inp.value = "";
+    inp.click();
+}
+
+function onAvatarPick(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 500 * 1024) {
+        alert("Chọn ảnh dưới 500KB.");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+        const res = String(reader.result || "");
+        if (!res.startsWith("data:image/")) return;
+        const key = getUser() || "guest";
+        const map = loadJson(K_PROFILES, {});
+        map[key] = { ...getProfile(key), avatar: res };
+        saveJson(K_PROFILES, map);
+        renderAuth();
+        renderAllSocial();
+    };
+    reader.readAsDataURL(file);
+}
+
+function getFollowing(u) {
+    if (!u || u === "guest") return [];
+    return loadJson(K_FOLLOWS, {})[u] || [];
+}
+
+function getFollowersCount(target) {
+    if (!target || target === "guest") return 0;
+    return Object.values(loadJson(K_FOLLOWS, {})).filter(arr => Array.isArray(arr) && arr.includes(target)).length;
+}
+
+function toggleFollow(target) {
+    const me = getUser();
+    if (!me) {
+        alert("Chỉ người đã tạo tài khoản và đăng nhập mới có thể follow.");
+        openAuth("login");
+        return;
+    }
+    if (!target || target === "guest" || target === me) return;
+
+    const map = loadJson(K_FOLLOWS, {});
+    const set = new Set(map[me] || []);
+    if (set.has(target)) set.delete(target);
+    else set.add(target);
+    map[me] = [...set];
+    saveJson(K_FOLLOWS, map);
+    renderAllSocial();
+}
+
+function openUserProfile(target) {
+    if (!target || target === "guest") return;
+    viewedProfileUser = target;
+    switchView("projects");
+    renderViewedProfile();
+}
+
+function renderViewedProfile() {
+    const box = document.getElementById("viewedProfileBox");
+    if (!viewedProfileUser) {
+        box.style.display = "none";
+        return;
+    }
+    const p = getProfile(viewedProfileUser);
+    const followers = getFollowersCount(viewedProfileUser);
+    const following = getFollowing(viewedProfileUser).length;
+    const me = getUser();
+    const isFollow = me ? getFollowing(me).includes(viewedProfileUser) : false;
+
+    box.style.display = "block";
+    box.innerHTML = `
+        <div class="row-top">
+            <div class="profile-flex">
+                ${avatarHtml(p.avatar, 48)}
+                <div class="meta">
+                    <h4>${esc(p.displayName)} <small>(@${esc(viewedProfileUser)})</small></h4>
+                    <p>${esc(p.bio || "Chưa có mô tả.")}</p>
+                    <small>Followers: <b>${followers}</b> · Following: <b>${following}</b></small>
+                </div>
+            </div>
+            <div class="btns">
+                ${me && me !== viewedProfileUser ? `<button class="${isFollow ? "" : "run"}" onclick="toggleFollow('${esc(viewedProfileUser)}')">${isFollow ? "Đang follow" : "Follow"}</button>` : ""}
+                <button onclick="viewedProfileUser=null;renderViewedProfile()">Đóng</button>
+            </div>
+        </div>
+    `;
+}
+
+function userLink(name, username) {
+    const label = esc(name || username || "Người dùng");
+    if (username && username !== "guest") {
+        const av = getProfile(username).avatar;
+        return `<button type="button" class="link-user" onclick="openUserProfile('${esc(username)}')">${avatarHtml(av, 18)}<span>${label}</span></button>`; } return `<span>${label}</span>`;
+}
+
+function renderProfile() {
+    const acc = getUser();
+    const p = getProfile(acc || "guest");
+    const stats = acc ? ` · Followers: <b>${getFollowersCount(acc)}</b> · Following: <b>${getFollowing(acc).length}</b>` : "";
+    document.getElementById("profileBox").innerHTML = `
+        <div class="profile-flex">
+            ${avatarHtml(p.avatar, 48)}
+            <div class="meta">
+                <h4>${esc(p.displayName)}</h4>
+                <p>${esc(p.bio || "Chưa có mô tả profile.")}</p>
+                <small>${acc ? "Tài khoản: " + esc(acc) : "Chế độ Khách"}${stats}</small>
+            </div>
+        </div>
+        <div class="btns">
+            <button onclick="pickAvatar()">Đổi ảnh</button>
+            <button onclick="editProfile()">Sửa profile</button>
+        </div>
+    `;
+}
+
+function openAuth(mode) {
+    authMode = mode;
+    document.getElementById("authTitle").textContent = mode === "register" ? "Đăng ký" : "Đăng nhập";
+    document.getElementById("authMsg").textContent = "";
+    document.getElementById("authUser").value = "";
+    document.getElementById("authPass").value = "";
+    document.getElementById("authModal").classList.add("open");
+    document.getElementById("authUser").focus();
+}
+
+function closeAuth() {
+    document.getElementById("authModal").classList.remove("open");
+}
+
+function submitAuth(e) {
+    e.preventDefault();
+    const u = document.getElementById("authUser").value.trim();
+    const pass = document.getElementById("authPass").value;
+    const msg = document.getElementById("authMsg");
+    const users = loadJson(K_USERS, {});
+
+    if (authMode === "register") {
+        if (users[u]) { msg.textContent = "Tài khoản đã tồn tại."; return; }
+        users[u] = { pass };
+        saveJson(K_USERS, users);
+        localStorage.setItem(K_USER, u);
+        msg.textContent = "✓ Đã tạo tài khoản!";
+    } else {
+        if (!users[u] || users[u].pass !== pass) { msg.textContent = "Sai tài khoản hoặc mật khẩu."; return; }
+        localStorage.setItem(K_USER, u);
+        msg.textContent = "✓ Đăng nhập thành công!";
+    }
+
+    activeProjectId = null;
+    renderAuth();
+    loadProjectIntoWs();
+    renderAllSocial();
+    setTimeout(closeAuth, 300);
+}
+
+function logout() {
+    localStorage.removeItem(K_USER);
+    activeProjectId = null;
+    renderAuth();
+    loadProjectIntoWs();
+    renderAllSocial();
+}
+
+function renderAuth() {
+    const u = getUser();
+    const av = u ? getProfile(u).avatar : "";
+    const badge = document.getElementById("userBadge");
+    badge.innerHTML = u ? `${avatarHtml(av, 18)}<span>${esc(u)}</span>` : "👤 Khách";
+    document.getElementById("loginBtn").style.display = u ? "none" : "";
+    document.getElementById("registerBtn").style.display = u ? "none" : "";
+    document.getElementById("logoutBtn").style.display = u ? "" : "none";
+}
+
+function switchView(name) {
+    const toProj = name === "projects";
+    document.body.classList.toggle("projects-mode", toProj);
+    if (toProj) {
+        renderAllSocial();
+    } else if (workspace) {
+        requestAnimationFrame(() => Blockly.svgResize(workspace));
+    }
+}
+
+function toggleTab() {
+    switchView(document.body.classList.contains("projects-mode") ? "workspace" : "projects");
+}
+
+function newProject() {
+    if (workspace) workspace.clear();
+    activeProjectId = null;
+    updateCode();
+    switchView("workspace");
+}
+
+function saveProject() {
+    if (!workspace) { alert("Blockly chưa sẵn sàng."); return; }
+    const u = getUser() || "guest";
+    const map = loadJson(K_PROJECTS, {});
+    const list = map[u] || [];
+    const cur = list.find(x => x.id === activeProjectId);
+
+    const name = prompt("Tên project:", cur?.name || `Project ${list.length + 1}`); if (name === null) return; const desc = prompt("Mô tả dự án:", cur?.description \vert{}\vert{} ""); if (desc === null) return;  const id = cur?.id \vert{}\vert{} ("p_" + Date.now()); const item = { id, name: name.trim() \vert{}\vert{} "Project", description: desc.trim(), savedAt: new Date().toISOString(), workspace: Blockly.serialization.workspaces.save(workspace) }; map[u] = cur ? list.map(x => x.id === id ? item : x) : [item, ...list]; saveJson(K_PROJECTS, map); activeProjectId = id; renderMyProjects(); document.getElementById("output").textContent = `✓ Đã lưu "${item.name}".`;
+}
+
+function openProject(id) {
+    const u = getUser() || "guest";
+    const item = (loadJson(K_PROJECTS, {})[u] || []).find(x => x.id === id);
+    if (!item || !workspace) return;
+    workspace.clear();
+    activeProjectId = item.id;
+    Blockly.serialization.workspaces.load(item.workspace, workspace);
+    updateCode();
+    switchView("workspace");
+}
+
+function deleteProject(id) {
+    const u = getUser() || "guest";
+    const map = loadJson(K_PROJECTS, {});
+    map[u] = (map[u] || []).filter(x => x.id !== id);
+    saveJson(K_PROJECTS, map);
+    if (activeProjectId === id) activeProjectId = null;
+    renderMyProjects();
+}
+
+function publishShare(id) {
+    const u = getUser() || "guest";
+    const proj = (loadJson(K_PROJECTS, {})[u] || []).find(x => x.id === id);
+    if (!proj) return;
+    const desc = prompt("Mô tả khi chia sẻ:", proj.description || "");
+    if (desc === null) return;
+
+    proj.description = desc.trim();
+    const pMap = loadJson(K_PROJECTS, {});
+    pMap[u] = (pMap[u] || []).map(x => x.id === id ? proj : x);
+    saveJson(K_PROJECTS, pMap);
+
+    const shared = loadJson(K_SHARED, []);
+    const idx = shared.findIndex(s => s.sourceId === id && s.owner === u);
+    const entry = {
+        id: idx >= 0 ? shared[idx].id : ("s_" + Date.now()),
+        sourceId: id,
+        owner: u,
+        authorName: getProfile(u).displayName,
+        name: proj.name,
+        description: proj.description || "Không có mô tả.",
+        comments: idx >= 0 ? (shared[idx].comments || []) : []
+    };
+    if (idx >= 0) shared[idx] = entry;
+    else shared.unshift(entry);
+    saveJson(K_SHARED, shared);
+    selectedShareId = entry.id;
+    renderAllSocial();
+}
+
+function getSourceWorkspace(entry) {
+    return (loadJson(K_PROJECTS, {})[entry.owner] || []).find(p => p.id === entry.sourceId)?.workspace || null;
+}
+
+function viewInside(shareId) {
+    const entry = loadJson(K_SHARED, []).find(s => s.id === shareId);
+    if (!entry || !workspace) return;
+    const ws = getSourceWorkspace(entry);
+    if (!ws) { alert("Không tìm thấy dữ liệu gốc."); return; }
+    selectedShareId = shareId;
+    activeProjectId = null;
+    workspace.clear();
+    Blockly.serialization.workspaces.load(ws, workspace);
+    updateCode();
+    switchView("workspace");
+    document.getElementById("output").textContent = `✓ Đang xem "${entry.name}" của ${entry.authorName}.`; }  function remixShare(shareId) { const entry = loadJson(K_SHARED, []).find(s => s.id === shareId); if (!entry \vert{}\vert{} !workspace) return; const ws = getSourceWorkspace(entry); if (!ws) { alert("Không thể remix."); return; }  const u = getUser() \vert{}\vert{} "guest"; const map = loadJson(K_PROJECTS, {}); const newId = "p_" + Date.now(); const copy = { id: newId, name: `${entry.name} (Remix)`,
+        description: entry.description || "",
+        savedAt: new Date().toISOString(),
+        workspace: JSON.parse(JSON.stringify(ws))
+    };
+    map[u] = [copy, ...(map[u] || [])];
+    saveJson(K_PROJECTS, map);
+    activeProjectId = newId;
+    workspace.clear();
+    Blockly.serialization.workspaces.load(copy.workspace, workspace);
+    updateCode();
+    switchView("workspace");
+    document.getElementById("output").textContent = `✓ Đã tạo bản sao "${copy.name}".`;
+}
+
+function addComment(e, shareId) {
+    e.preventDefault();
+    const acc = getUser();
+    if (!acc) {
+        alert("Chỉ người đã tạo tài khoản và đăng nhập mới được bình luận.");
+        openAuth("login");
+        return;
+    }
+    const inp = document.getElementById("cInput_" + shareId);
+    const text = (inp?.value || "").trim();
+    if (!text) return;
+
+    const shared = loadJson(K_SHARED, []);
+    const target = shared.find(s => s.id === shareId);
+    if (!target) return;
+    target.comments = target.comments || [];
+    target.comments.push({ user: acc, name: getProfile(acc).displayName, text });
+    saveJson(K_SHARED, shared);
+    renderSharedDetail();
+    renderSharedList();
+}
+
+function renderMyProjects() {
+    const u = getUser() || "guest";
+    const list = loadJson(K_PROJECTS, {})[u] || [];
+    const el = document.getElementById("myProjects");
+    if (!list.length) {
+        el.innerHTML = `<div class="empty">Chưa có project nào. Bấm <b>Lưu</b> ở Workspace để tạo project.</div>`;
+        return;
+    }
+    el.innerHTML = list.map(p => `
+        <div class="card">
+            <div class="meta">
+                <h4>${esc(p.name)}</h4>
+                <p>${esc(p.description || "Chưa có mô tả.")}</p>
+                <small>${esc(new Date(p.savedAt).toLocaleString("vi-VN"))}</small>
+            </div>
+            <div class="btns">
+                <button class="run" onclick="openProject('${p.id}')">Mở</button>
+                <button onclick="publishShare('${p.id}')">Chia sẻ</button>
+                <button class="danger" onclick="deleteProject('${p.id}')">Xóa</button>
+            </div>
+        </div>
+    `).join("");
+}
+
+function renderSharedList() {
+    const list = loadJson(K_SHARED, []);
+    const el = document.getElementById("sharedProjects");
+    if (!list.length) {
+        el.innerHTML = `<div class="empty">Chưa có dự án chia sẻ nào.</div>`;
+        return;
+    }
+    el.innerHTML = list.map(s => {
+        const fc = getFollowersCount(s.owner);
+        return `
+            <div class="card">
+                <div class="meta">
+                    <h4>${esc(s.name)}</h4>
+                    <p>${esc(s.description)}</p>
+                    <small style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                        Bởi ${userLink(s.authorName, s.owner)}${s.owner && s.owner !== "guest" ? `<span>· ${fc} followers</span>` : ""}
+                        <span>· ${(s.comments || []).length} bình luận</span>
+                    </small>
+                </div>
+                <div class="btns">
+                    <button class="run" onclick="viewInside('${s.id}')">Xem bên trong</button>
+                    <button onclick="remixShare('${s.id}')">Remix</button>
+                    <button onclick="selectedShareId='${s.id}';renderSharedDetail()">Bình luận</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function renderSharedDetail() {
+    const el = document.getElementById("sharedDetail");
+    const s = loadJson(K_SHARED, []).find(x => x.id === selectedShareId);
+    if (!s) { el.innerHTML = ""; return; }
+
+    const acc = getUser();
+    const comments = s.comments || [];
+    const cHtml = comments.length
+        ? comments.map(c => `<div class="comment"><div style="display:flex;align-items:center;gap:5px;font-size:12px;">${userLink(c.name, c.user)}</div><p>${esc(c.text)}</p></div>`).join("")
+        : `<div style="font-size:12px;color:#9fb1c8;">Chưa có bình luận.</div>`;
+
+    const formHtml = acc
+        ? `<form class="comment-form" onsubmit="addComment(event,'${s.id}')"><input id
